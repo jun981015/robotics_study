@@ -1,0 +1,132 @@
+\chapter{Space/Body Jacobian과 Velocity Kinematics}
+
+\section*{학습 목표}
+\begin{itemize}
+\item Space/Body Jacobian 정의와 column의 기하적 의미.
+\item PoE에서 Jacobian column-by-column 유도.
+\item $J_s=\Ad_TJ_b$.
+\item 단순 manipulator의 Jacobian 손계산.
+\item Singularity = rank drop.
+\end{itemize}
+
+\section{Why this matters}
+Velocity 명령 매핑, IK iteration, force/torque mapping $\tau=J^T\F$, singularity 감지, SE(3) optimization. Manifold 위 ``미분이 깔끔하게 행렬로''.
+
+\section{읽을 범위}
+\textbf{MR Ch.5 전체}. $\S$5.1 (정의), $\S$5.2 (statics), $\S$5.3 (singularity).
+
+\section{핵심 정의}
+
+\begin{definition}[Space Jacobian]
+$\V_s=J_s(\theta)\dot\theta$, $J_s\in\R^{6\times n}$.
+\[
+J_{s,i} = \Ad_{e^{[S_1]\theta_1}\cdots e^{[S_{i-1}]\theta_{i-1}}}S_i.
+\]
+\end{definition}
+
+\begin{definition}[Body Jacobian]
+$\V_b=J_b(\theta)\dot\theta$.
+\[
+J_{b,i} = \Ad_{e^{-[\B_n]\theta_n}\cdots e^{-[\B_{i+1}]\theta_{i+1}}}\B_i.
+\]
+\end{definition}
+
+\begin{proposition}[Space $\leftrightarrow$ Body]
+$J_s(\theta) = \Ad_{T(\theta)}J_b(\theta)$.
+\end{proposition}
+
+\begin{definition}[Singular configuration]
+$\mathrm{rank}(J(\theta))<6$ (or $<\min(6,n)$).
+\end{definition}
+
+\begin{definition}[Manipulability ellipsoid]
+$\{\V=J\dot\theta:\|\dot\theta\|\le 1\}$. $\det(JJ^T)$가 monitor.
+\end{definition}
+
+\section{핵심 공식}
+
+PoE 미분 $\Rightarrow$ $\dot TT^{-1}=\sum_i J_{s,i}^\wedge\dot\theta_i$. vee 후 $\V_s=J_s\dot\theta$.
+
+End-effector velocity: $\V_s=J_s\dot\theta$, $\V_b=J_b\dot\theta$, $\V_s=\Ad_T\V_b$.
+
+Singularity: $\det(JJ^T)=0$. $\det J_s=\det J_b$ ($\det\Ad_T=1$).
+
+Statics: $\tau=J^T\F$ (Week 11).
+
+\section{손계산 예제: 2R Space Jacobian}
+
+$S_1, S_2$는 Week 8 그대로.
+
+$J_{s,1}=S_1=((0,0,1),0)$.
+$J_{s,2}=\Ad_{e^{[S_1]\theta_1}}S_2 = ((0,0,1),(L_1\sin\theta_1, -L_1\cos\theta_1,0))$.
+
+\[
+J_s = \begin{bmatrix}
+0 & 0\\0 & 0\\1 & 1\\
+0 & L_1\sin\theta_1\\0 & -L_1\cos\theta_1\\0 & 0
+\end{bmatrix}.
+\]
+
+\subsection*{Body Jacobian (MR 결과)}
+\[
+J_b = \begin{bmatrix}
+0 & 0\\0 & 0\\1 & 1\\
+L_1\sin\theta_2 & 0\\L_1\cos\theta_2+L_2 & L_2\\0 & 0
+\end{bmatrix}.
+\]
+
+\subsection*{Singularity}
+Reduced ($2\times 2$ position) Jacobian의 $\det = L_1L_2\sin\theta_2$. $\theta_2=0,\pi$에서 singular (arm 펼침/접힘).
+
+\subsection*{Manipulability}
+$\det(JJ^T)=(L_1L_2\sin\theta_2)^2$. $\theta_2=\pm\pi/2$에서 최대.
+
+\subsection*{$\tau=J^T\F$}
+$\F_b=(0,0,0,F,0,0)$. $\tau_1=L_1\sin\theta_2\cdot F$, $\tau_2=0$. $\theta_2=0$에서 $\tau_1=0$ — singular 특성.
+
+\section{구조적 해석}
+\begin{itemize}
+\item Jacobian = $dF_\theta$의 coordinate 표현. 좌표 잡으면 행렬.
+\item Column $J_{s,i}$ = ``현 구성에서 joint $i$ 단위 운동의 twist''.
+\item Space/Body 선택 = ``어디서 볼 것인가''.
+\item Singularity = differential의 rank drop, manifold 일반 현상.
+\item Geometric vs analytic Jacobian: 본 노트는 geometric만.
+\end{itemize}
+
+\section{로보틱스 응용}
+Resolved-rate control ($\dot\theta=J^\dagger\V_d$), operational space (Khatib), IK (Week 10), singularity avoidance, impedance control, learning manipulability.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+$J(\theta)$ & differential $dF$의 좌표 & rank, kernel 일반론 \\
+Space/Body Jacobian & left/right invariant & frame 선택 \\
+singular config & critical point & rank-nullity \\
+manipulability ellipsoid & image of unit ball & stretch factor \\
+$\tau=J^T\F$ & adjoint of $dF$ & virtual work duality \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+$dF_p:T_pM\to T_{F(p)}N$. 좌표 = Jacobian. Rank theorem: regular value의 preimage = manifold. Tangent bundle $TG\cong G\times\mathfrak{g}$ (trivializable in Lie group). Riemannian metric pullback $JM^{-1}J^T$ (Week 11 operational-space mass).
+
+\section{로봇러닝 연구 연결}
+Differentiable IK, VLA의 end-effector velocity head, manipulability-aware RL, imitation from teleoperated demos, force-based control learning.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item 3R planar arm space Jacobian. $J_{s,3}$의 column: $((0,0,1),(y_3,-x_3,0))$ where $(x_3,y_3)=$ joint 3 axis position.
+\item 3R singularity 분석 (\emph{n=3 > 2 DOF position}이라 redundant; det of $JJ^T$).
+\item $J_s=\Ad_TJ_b$ from $\V_s=\Ad_T\V_b$.
+\item Resolved-rate IK 한 step: $\Delta\theta=J_b^\dagger\log(T_k^{-1}T_d)^\vee$.
+\item $\det(\Ad_T)=1$ from block lower triangular structure with $\det R=1$.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 10: SE(3) 위 optimization으로 IK 정식화. Newton/Gauss-Newton, retraction, damped least-squares.

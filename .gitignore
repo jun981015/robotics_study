@@ -1,0 +1,4 @@
+*.pdf
+*.PDF
+*.zip
+.claude/settings.local.json

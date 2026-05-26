@@ -1,0 +1,117 @@
+\chapter{SO(3): Rotation Matrix와 Angular Velocity}
+
+\section*{학습 목표}
+\begin{itemize}
+\item 회전을 rotation matrix로 적는 자연스러움과 그 제약.
+\item $\SO(3)$의 자유도 3을 손계산으로 보임.
+\item $R(t)R(t)^T=I$ 미분으로 $\dot RR^T\in\so(3)$ 유도.
+\item Body / space angular velocity 두 정의.
+\item skew-symmetric matrix와 $\R^3$ vector 사이 hat/vee.
+\end{itemize}
+
+\section{Why this matters}
+회전은 ``벡터가 아닌'' 가장 흔한 비-유클리드 객체. 그러나 angular velocity는 vector처럼 다룰 수 있다. 그 다리가 $\dot RR^T$ 또는 $R^T\dot R$.
+
+\section{읽을 범위}
+MR Ch.3.2.1, Ch.3.2.2. Barfoot $\S$6.2, $\S$7.1.1, 7.1.2. Lee Ch.7 Lie group 도입.
+
+\section{핵심 정의}
+
+\begin{definition}[Special Orthogonal Group]
+$\SO(3) = \{R\in\R^{3\times 3}: R^TR=I,\ \det R=1\}.$
+\end{definition}
+
+\begin{definition}[SO(3) is a Lie Group]
+$(R_1,R_2)\mapsto R_1R_2$와 $R\mapsto R^T$가 모두 smooth.
+\end{definition}
+
+\begin{definition}[Lie algebra $\so(3)$]
+$T_I\SO(3) = \{[\omega]\in\R^{3\times 3}: [\omega]^T=-[\omega]\}$, 3D vector space.
+\end{definition}
+
+\begin{definition}[Hat / Vee]
+\[[\omega] = \begin{bmatrix}0&-\omega_3&\omega_2\\\omega_3&0&-\omega_1\\-\omega_2&\omega_1&0\end{bmatrix}, \quad ([\omega])^\vee=\omega.\]
+\end{definition}
+
+\begin{definition}[Body / Space angular velocity]
+Space: $[\omega_s] = \dot RR^{-1}$. Body: $[\omega_b]=R^{-1}\dot R$.
+\end{definition}
+
+\section{핵심 공식}
+
+\textbf{Skew 유도}: $R(t)R(t)^T=I$ 미분 $\Rightarrow \dot RR^T+R\dot R^T=0$, 즉 $\dot RR^T$는 skew.
+
+\textbf{Body angular velocity}: $R^{-1}\dot R=R^T\dot R$, 역시 skew.
+
+\textbf{Body $\leftrightarrow$ Space}: $[\omega_s]=R[\omega_b]R^T$, vector form $\omega_s=R\omega_b$.
+
+\textbf{Cross product 행렬화}: $[\omega]v = \omega\times v$.
+
+\textbf{운동방정식}: $\dot R = R[\omega_b] = [\omega_s]R$.
+
+$\dim\SO(3)=3$.
+
+\section{손계산 예제}
+
+\begin{example}[z축 회전]
+$R(t)=R_z(t)$. $\dot RR^T = \begin{bmatrix}0&-1&0\\1&0&0\\0&0&0\end{bmatrix}$, $\omega_s=(0,0,1)$. body angular velocity도 같음 (회전축이 body, space에서 동일 방향).
+\end{example}
+
+\begin{example}[$R_x(\pi/2)R_z(t)$]
+body $\omega_b=(0,0,1)$, space $\omega_s=R_x(\pi/2)\omega_b=(0,1,0)$. 같은 운동, 다른 frame.
+\end{example}
+
+\begin{example}[$[\omega]v=\omega\times v$]
+$\omega=(1,2,3), v=(4,5,6)$. $[\omega]v=(-3,6,-3)=\omega\times v$.
+\end{example}
+
+\section{구조적 해석}
+\begin{itemize}
+\item $R$은 9개 숫자, 자유도 3.
+\item Lie algebra는 vector space.
+\item Body와 Space는 같은 운동의 좌표 다른 표현.
+\item Velocity는 $T_R\SO(3)$의 원소. $R^{-1}$ 곱으로 identity tangent space로 옮김.
+\end{itemize}
+
+\section{로보틱스 응용}
+Manipulator end-effector orientation, IMU gyroscope (body angular velocity 직접 측정), visual odometry, robot learning의 회전 출력 표현.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+$R$ & $\SO(3)$의 원소 & matrix Lie group \\
+$\omega$ & $\so(3)\cong\R^3$ & velocity는 vector space \\
+$\dot RR^T$ & left-invariant identification & tangent를 identity로 \\
+body/space angular vel & left/right trivialization & frame 선택 \\
+$[\omega]$ & $\so(3)$의 표준 표현 & hat/vee 자유 변환 \\
+``rotation 빼기''의 무의미 & not vector space op & log map 필요 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+$\SO(3)$는 (1) matrix Lie group, (2) embedded submanifold of $\R^{3\times 3}$, (3) compact 3-manifold ($\cong \mathbb{RP}^3$).
+
+\textbf{핵심 사실:} $T_I\SO(3)=\so(3) = \{3\times 3 \text{ skew-symmetric}\}$, $\dim=3$.
+
+bi-invariant metric: $\langle[\omega_1],[\omega_2]\rangle=\omega_1^T\omega_2$. Week 11에서 mass matrix 일반화로 다시.
+
+\section{로봇러닝 연구 연결}
+6D continuous rotation rep (Zhou 2019), attitude estimation, SO(3)-equivariant networks, pose loss $\|\log(R_1^TR_2)^\vee\|^2$.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item $R_xR_z\ne R_zR_x$를 $R_x(\pi/2), R_z(\pi/2)$로 보임. \emph{답:} 행렬 곱 직접.
+\item $\det R\equiv 1$ 유지 (Jacobi formula + $\tr[\omega_b]=0$). \emph{답:} skew의 trace = 0.
+\item $R=R_x(\pi/2), \omega_b=(0,0,1)\Rightarrow\omega_s=R\omega_b=(0,-1,0)$.
+\item $R[\omega]R^T=[R\omega]$. \emph{답:} 양변에 $v$ 작용, $R(\omega\times R^Tv)=R\omega\times v$.
+\item $\tr R = 1+2\cos\theta$. \emph{답:} axis-aligned에서 직접, conjugation invariant로 일반화.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 4: $\so(3)\to\SO(3)$ exp map, Rodrigues formula, log map, error vector $\log(R_1^TR_2)^\vee$. attitude integration $R\leftarrow R\exp([\omega_b]dt)$.

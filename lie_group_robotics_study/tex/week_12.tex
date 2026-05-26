@@ -1,0 +1,161 @@
+\chapter{State Estimation and Pose Graph on Lie Groups}
+
+\section*{학습 목표}
+\begin{itemize}
+\item Pose graph optimization = SE(3) 위 multi-variable least squares.
+\item Two-pose residual $r_{ij}=\log(Z_{ij}^{-1}T_i^{-1}T_j)^\vee$ 손계산.
+\item Residual Jacobian이 adjoint로 깔끔하게.
+\item Covariance propagation on Lie groups.
+\item EKF, factor graph SLAM, learned residual로의 연결.
+\end{itemize}
+
+\section{Why this matters}
+12주 동안 쌓은 모든 도구의 \emph{수렴점}: pose ($\SE(3)$), velocity ($\se(3)$), exp/log, adjoint, PoE, Jacobian, manifold optimization, metric — 모두 같이 작동하는 시스템 = pose graph optimization. g2o, GTSAM, iSAM, factor graph류의 backend.
+
+\textbf{한 줄:} 수많은 pose 변수와 measurement constraint를 $\sum_i\|r_i\|_{\Sigma_i^{-1}}^2$으로 적고, SE(3) 위 Gauss-Newton.
+
+\section{읽을 범위}
+\textbf{Barfoot $\S$8 (Pose Estimation), $\S$9 (Bundle Adjustment / SLAM)}.
+
+\section{핵심 정의}
+
+\begin{definition}[Pose graph]
+$(V,E)$, $V$ = pose nodes $T_i$, $E$ = relative measurements $(i,j,Z_{ij},\Sigma_{ij})$.
+\end{definition}
+
+\begin{definition}[Edge residual]
+\[
+r_{ij}(T_i,T_j) = \log(Z_{ij}^{-1}T_i^{-1}T_j)^\vee\in\R^6.
+\]
+\end{definition}
+
+\begin{definition}[Cost]
+\[
+J(T_1,\ldots,T_N) = \tfrac12\sum_{(i,j)\in E} r_{ij}^T\Sigma_{ij}^{-1}r_{ij}.
+\]
+\end{definition}
+
+\begin{definition}[State update via retraction]
+$T_i\leftarrow T_i\exp(\delta\xi_i^\wedge)$ (right perturbation).
+\end{definition}
+
+\begin{definition}[Information matrix]
+$\Omega=\Sigma^{-1}$. Large-scale에서 sparse 구조 활용.
+\end{definition}
+
+\section{핵심 공식}
+
+\textbf{Residual Jacobian (sketch):}
+\[
+r_{ij}(T_i\exp(\delta_i^\wedge),T_j) \approx r_{ij} - J_l^{-1}(r_{ij})\Ad_{T_j^{-1}T_i}\delta_i.
+\]
+작은 residual에서 $\approx -\Ad_{T_j^{-1}T_i}\delta_i$. $T_j$ 쪽은 $+\delta_j$.
+
+\textbf{Gauss-Newton normal equation:}
+\[
+(H^T\Omega H)\delta\xi = -H^T\Omega r.
+\]
+$H^T\Omega H$가 sparse (pose graph 구조).
+
+\textbf{Levenberg-Marquardt:} $H^T\Omega H+\lambda I$.
+
+\textbf{Schur complement:} $\Omega_{aa}'=\Omega_{aa}-\Omega_{ab}\Omega_{bb}^{-1}\Omega_{ba}$.
+
+\textbf{EKF on Lie groups (right-invariant skeleton):}
+\begin{align*}
+\text{Predict: } & \hat T_+ = \hat T\exp(\mu^\wedge), \quad \Sigma_+ = \Sigma + Q.\\
+\text{Update: } & K = \Sigma H^T(H\Sigma H^T + R)^{-1}, \\
+                & \hat T \leftarrow \hat T\exp((K\nu)^\wedge), \quad \Sigma\leftarrow(I-KH)\Sigma.
+\end{align*}
+
+\textbf{Covariance frame change:} $\Sigma_{\text{left}}=\Ad_T\Sigma_{\text{right}}\Ad_T^T$.
+
+\section{손계산 예제}
+
+\begin{example}[Two-pose graph]
+$T_1=I$ (anchor), $Z_{12}=\exp((0,0,0,1,0,0)^\wedge)$. Initial $T_2=I$. $r_{12}=-Z_{12}$의 log $=(0,0,0,-1,0,0)$. Update $\delta_2=(0,0,0,1,0,0)$, $T_2\leftarrow Z_{12}$. 정확 도달.
+\end{example}
+
+\begin{example}[Triangle]
+$Z_{12}=Z_{23}=(I,(1,0,0))$, $Z_{13}=(I,(2,0,0))$. 일관된 measurement. Gauss-Newton 한 step에 $T_2\approx(I,(1,0,0)), T_3\approx(I,(2,0,0))$.
+\end{example}
+
+\begin{example}[Covariance frame change]
+$T=(R_z(\pi/4),0)$, $\Sigma$ isotropic in xy + z. $\Ad_T\Sigma\Ad_T^T=\Sigma$ (isotropic은 invariant). Anisotropic이면 회전됨.
+\end{example}
+
+\begin{example}[Residual Jacobian]
+small $r_{12}$: $\partial r/\partial\delta_2\approx I$, $\partial r/\partial\delta_1\approx -\Ad_{T_2^{-1}T_1}$.
+\end{example}
+
+\section{구조적 해석}
+\begin{itemize}
+\item Pose graph = factor graph on Lie group.
+\item Optimization on manifold via tangent + exp.
+\item Sparse Hessian: 각 edge는 두 pose만 건드림.
+\item Adjoint가 residual Jacobian의 form.
+\item Covariance frame matters (uncertainty fusion).
+\item Quadratic local convergence; global은 별도.
+\end{itemize}
+
+\section{로보틱스 응용}
+Visual SLAM (ORB-SLAM, VINS), Lidar SLAM (LIO-SAM, Cartographer), VIO, multi-robot SLAM, hand-eye calibration, AX=XB 정렬, learned residual + Gauss-Newton.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+pose graph & factor graph on Lie group & graphical model의 SE(3) \\
+residual log of group commutator & manifold error의 vector & vector form \\
+residual Jacobian & linearization of group map & 1차 정보 \\
+Adjoint in Jacobian & tangent frame change & Week 7 직접 응용 \\
+sparse Hessian & factor graph 구조 & computational tractability \\
+$\Ad\Sigma\Ad^T$ & bilinear form 변환 & tangent metric 변환 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+Riemannian quasi-Newton method (Absil et al.) on $\SE(3)^N$. Retraction = exp. Information geometry on Lie groups (Chirikjian). Differential of log map ($J_l, J_r$ of SE(3), Barfoot $\S$7.1.7). Modern manifold optimization (geomstats, theseus) framework.
+
+\section{로봇러닝 연구 연결}
+Learned visual SLAM (DROID, NICE-SLAM), differentiable SE(3) layer, end-to-end localization, learned IMU preintegration, differentiable Kalman filter on Lie groups, object pose refinement (FoundationPose), multi-robot consensus, imitation with learned cost, RL with manifold belief.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item Two-pose residual 손계산: $T_1=I, T_2=\exp(\xi_2)$, $Z_{12}=\exp(\zeta)$. $r_{12}\approx\xi_2-\zeta$ (BCH 1차).
+\item Residual Jacobian w.r.t. $\delta_2$ small: $\approx I$.
+\item Isotropic covariance가 frame change에 invariant.
+\item 일관된 measurement는 closed-form 답 ($T_2=Z_{12}, T_3=Z_{13}$).
+\item Schur complement: 큰 sparse system $\to$ 작은 dense.
+\end{enumerate}
+
+\section{Wrap-up}
+
+12주 후 가능한 것:
+\begin{enumerate}
+\item Manipulator FK/IK 손으로 (PoE, Jacobian).
+\item Rigid body motion (body/space twist, screw).
+\item Adjoint, covariance frame change.
+\item Lie group optimization (pose graph, factor graph).
+\item 수학과의 다리: smooth manifold, Lie group/algebra, Riemannian metric이 로봇 코드 어디에.
+\end{enumerate}
+
+\subsection*{Follow-up 권장}
+\begin{itemize}
+\item State estimation 심화 (Barfoot Ch.4 + small VIO).
+\item Riemannian geometry (Lee Ch.13, Petersen).
+\item Geometric control on Lie groups (Bullo-Lewis, Bloch).
+\item Diffusion/flow matching on Lie groups.
+\item Differentiable physics, equivariant networks, VLA action representation.
+\end{itemize}
+
+\begin{quote}
+$\SE(3)$는 그냥 $4\times 4$ 행렬이 아니다. 같은 한 개의 6차원 manifold이지만, 우리가 매일 보는 거의 모든 로봇 계산이 그 위의 작은 문법들로 적힌다.
+\end{quote}
+
+스터디 종료.

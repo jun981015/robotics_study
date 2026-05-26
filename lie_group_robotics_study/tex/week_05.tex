@@ -1,0 +1,115 @@
+\chapter{SE(3): Homogeneous Transform과 Pose Composition}
+
+\section*{학습 목표}
+\begin{itemize}
+\item $\SE(3)$ 정의와 $\SO(3)\ltimes\R^3$ semidirect product 구조.
+\item Homogeneous transform $T=\begin{bmatrix}R&p\\0&1\end{bmatrix}$ 다루기.
+\item $\SE(3)$이 Lie group, 자유도 6.
+\item Pose 합성 = frame composition.
+\item Pose inverse의 의미.
+\end{itemize}
+
+\section{Why this matters}
+회전 + 위치를 한 객체로 묶으면 frame composition이 단순 행렬 곱. URDF, ROS tf, FK/IK, SLAM의 backbone.
+
+\section{읽을 범위}
+MR Ch.3.3.1, 3.3.2 도입. Barfoot $\S$6.3, 7.1.5.
+
+\section{핵심 정의}
+
+\begin{definition}[Special Euclidean Group]
+\[
+\SE(3) = \left\{T=\begin{bmatrix}R&p\\0^T&1\end{bmatrix}: R\in\SO(3), p\in\R^3\right\}\subset\R^{4\times 4}.
+\]
+\end{definition}
+
+\begin{definition}[Group operation]
+$T_1T_2 = \begin{bmatrix}R_1R_2 & R_1p_2+p_1\\0&1\end{bmatrix}$.
+\end{definition}
+
+\begin{definition}[Inverse]
+$T^{-1} = \begin{bmatrix}R^T & -R^Tp\\0&1\end{bmatrix}$.
+\end{definition}
+
+\begin{definition}[Homogeneous coordinates]
+$T\begin{bmatrix}x\\1\end{bmatrix}=\begin{bmatrix}Rx+p\\1\end{bmatrix}$.
+\end{definition}
+
+\begin{definition}[Semidirect product structure]
+$\SE(3)\cong\SO(3)\ltimes\R^3$. $(R_1,p_1)(R_2,p_2)=(R_1R_2, R_1p_2+p_1)$.
+\end{definition}
+
+\section{핵심 공식}
+
+\textbf{Frame chain:} $T_{ac}=T_{ab}T_{bc}$, $T_{ba}=T_{ab}^{-1}$.
+
+\textbf{점 변환:} $p_a = R_{ab}p_b+t_{ab}$.
+
+\textbf{Adjoint preview:} $\Ad_T = \begin{bmatrix}R&0\\[p]R&R\end{bmatrix}$.
+
+$\dim\SE(3)=6$.
+
+\section{손계산 예제}
+
+\begin{example}[두 SE(3) 합성]
+$T_1=(R_z(\pi/2),(1,0,0)), T_2=(I,(1,0,0))$. $T_1T_2=(R_z(\pi/2),(1,1,0))$. ``frame 1에서 x로 1''은 world에서 ``y로 1'' 추가.
+\end{example}
+
+\begin{example}[Pose inverse]
+$T=(R_z(\pi/2),(1,2,0))$. $T^{-1}=(R_z(-\pi/2),(-2,1,0))$. 검증 $TT^{-1}=I_4$.
+\end{example}
+
+\begin{example}[Composition은 비가환]
+$T_2T_1=(R_z(\pi/2),(2,0,0))$, $T_1T_2$와 다름.
+\end{example}
+
+\section{구조적 해석}
+\begin{itemize}
+\item $\SE(3)$는 단순 곱이 아닌 \emph{semidirect} 곱. 회전이 위치를 돌린다.
+\item Frame 표기 $T_{ab}$ = ``a에서 본 b의 pose'' (MR convention).
+\item Pose 차이 $T_1^{-1}T_2$는 group 원소; vector화하려면 log map (Week 6).
+\item $4\times 4$ 표현은 affine = linear on extended space의 trick.
+\end{itemize}
+
+\section{로보틱스 응용}
+Manipulator FK (Week 8), ROS tf2 tree, camera projection (SLAM), mobile robot navigation, imitation learning의 SE(3) trajectory.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+pose $T$ & Lie group element of $\SE(3)$ & 매끄러운 group op \\
+composition $T_1T_2$ & group multiplication & frame chain \\
+inverse $T^{-1}$ & group inverse & 관점 뒤집기 \\
+URDF tree & sequence of SE(3) & chain rule \\
+pose 차이 & left-invariant difference & Week 6 log \\
+회전이 위치 돌림 & semidirect product & 단순 곱 아닌 이유 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+$\SE(3)$는 6D Lie group, $\R^{4\times 4}$ 부분 manifold, non-compact, $\SO(3)\ltimes\R^3$.
+
+\textbf{한 줄:} identity tangent space $\se(3)$는 6D vector space, ``twist''. Week 6.
+
+\textbf{Bi-invariant metric 부재}: 회전/병진 weight는 task-specific.
+
+\section{로봇러닝 연구 연결}
+End-to-end SE(3) pose regression, VLA action $\Delta T$, 6D object pose estimation, diffusion policy on SE(3) trajectory, equivariant manipulation policy.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item Triangle closure $T_{ab}T_{bc}T_{ca}=I\Rightarrow T_{ca}=(T_{ab}T_{bc})^{-1}$.
+\item $\Ad_{T^{-1}}$ 행렬 형태 계산.
+\item 단순 $\|T_1-T_2\|_F$가 SE(3) 거리로 부적합한 이유 (단위 혼합, SE(3) 떠남).
+\item $T_{wb}T_{be}T_{ew}=I$ frame loop.
+\item $\SE(3)$ 자유도 = $16 - (4+6) = 6$.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 6: $\se(3)$, twist $\V=(\omega,v)\in\R^6$, body/space twist, screw motion, SE(3) exp/log.

@@ -1,0 +1,131 @@
+\chapter{Configuration Space와 Manifold 감각}
+
+\section*{학습 목표}
+\begin{itemize}
+\item 로봇의 ``상태''를 표현할 때 왜 $\R^n$ 하나로 끝나지 않는지 감을 잡는다.
+\item 자유도(DOF)와 표현 차원(representation dimension)이 다르다는 것을 구분한다.
+\item ``Configuration space는 manifold다''라는 말의 직관을 만진다.
+\item topology가 다르면 plan/learn/estimate 알고리즘이 어떻게 바뀌어야 하는지 한 줄로 말한다.
+\end{itemize}
+
+\section{Why this matters}
+
+로봇 코드를 처음 짤 때 우리는 보통 ``$q\in\R^n$을 잡고 그 위에서 학습/제어/planning을 한다''라고 생각한다. 이 가정이 깨지는 순간들이 있다:
+\begin{enumerate}
+\item 각도가 $2\pi$를 넘는 순간. $0.01$ rad과 $2\pi-0.01$ rad은 거의 같은 자세인데 vector 거리로는 멀다.
+\item end-effector pose 표현. quaternion/euler/matrix 중 어느 것?
+\item 자동차/드론의 nonholonomy.
+\item 두 pose의 ``차이''.
+\end{enumerate}
+
+공통 원인: \textbf{로봇 상태가 사는 공간은 $\R^n$이 아니라 manifold다.} 이 주차는 그 직관을 잡는다.
+
+\section{읽을 범위}
+Modern Robotics Ch.2 (Configuration Space). Barfoot $\S$6.1 도입부. Lee는 아직 열지 않는다.
+
+\section{핵심 정의}
+
+\begin{definition}[Configuration]
+로봇 모든 부품의 위치를 결정하는 데 필요한 최소한의 변수 모음 $q$.
+\end{definition}
+
+\begin{definition}[Configuration space $\C$]
+가능한 모든 $q$의 집합.
+\end{definition}
+
+\begin{definition}[자유도 / DOF]
+$\C$의 (local) 차원.
+\end{definition}
+
+\begin{definition}[Manifold (informal)]
+각 점 주위가 $\R^n$의 한 조각과 연속적이고 부드럽게 같은 공간.
+\end{definition}
+
+\begin{definition}[C-space의 topology]
+회전 관절 $n$개 arm: $T^n = S^1\times\cdots\times S^1$.
+평면 mobile robot pose: $\SE(2)\cong\R^2\times S^1$.
+자유 강체 pose: $\SE(3)\cong\R^3\times\SO(3)$.
+\end{definition}
+
+\section{핵심 공식}
+
+\begin{equation}
+\dim(\C) \le \text{(표현에 쓰는 변수의 개수)}.
+\end{equation}
+
+회전을 9개 숫자로 표현하지만 자유도는 3이다. 9개 숫자가 $R^TR=I, \det R=1$이라는 6개 제약 아래 산다. $9-6=3$.
+
+자유 강체:
+\begin{equation}
+\C_{\text{free rigid body}} = \R^3\times\SO(3)\cong\SE(3).
+\end{equation}
+
+$n$-link planar arm: $\C=T^n$.
+
+평면 비홀로노믹 자동차: $\C=\SE(2)$, 자유도 3, 순간 controllable 방향 2.
+
+\section{손계산 예제}
+
+\begin{example}[2R planar arm의 자유도]
+두 회전 관절, 각각 $S^1$. $\C=S^1\times S^1=T^2$, 자유도 2.
+\end{example}
+
+\begin{example}[모바일 로봇]
+$(x,y,\theta)\in\R^2\times S^1$, 자유도 3. $\theta=0$과 $\theta=2\pi$가 같음.
+\end{example}
+
+\begin{example}[자유 강체]
+pose $(R,p)\in\SO(3)\times\R^3$. 자유도 6, 표현 차원은 (e.g. matrix+vector) 9+3=12.
+\end{example}
+
+\section{구조적 해석}
+
+\begin{itemize}
+\item \textbf{표현은 $\R^k$지만 사는 공간은 더 작다.} rotation matrix가 그 예.
+\item \textbf{좌표 표현은 임시 도구다.} 같은 회전을 quaternion/axis-angle/matrix로 적을 수 있음.
+\item \textbf{C-space의 topology가 알고리즘을 결정한다.} $T^2$ 위의 RRT는 wrap-around 거리를 쓴다.
+\end{itemize}
+
+\section{로보틱스 응용}
+manipulator FK input ($q\in T^n$), mobile localization ($\SE(2),\SE(3)$), visual servoing, imitation learning의 rotation 표현 선택, diffusion policy on SE(3).
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요한가 \\
+\midrule
+$2\pi$ wrap-around & $S^1$ topology & 거리/평균이 vector space와 다름 \\
+n-link arm config & $T^n$ & sampling/planning 공간 \\
+자유 강체 pose & $\SE(3)$ & Week 5 이후 group operation \\
+자유도 vs 표현 차원 & dim of manifold vs ambient dim & rotation matrix가 9D인 이유 \\
+자동차 nonholonomy & input distribution $<$ tangent dim & Week 7 sidebar \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+
+이번 주는 정식 정의를 끌어오지 않는다. 예고편: chart, tangent space, Lie group이라는 개념이 Week 2 이후 본격 등장.
+
+요약 한 줄:
+\begin{quote}
+로봇 configuration space는 일반적으로 smooth manifold이다. 곱 연산을 갖는 특별한 경우가 Lie group, 대표는 $\SO(3),\SE(3)$.
+\end{quote}
+
+\section{로봇러닝 연구 연결}
+RL action space 설계 (heading angle, 6D rotation rep), VLA의 end-effector pose 표현, diffusion policy의 SE(3) trajectory, action chunking의 자연 manifold 선택.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item 3R spatial arm의 C-space와 자유도. \emph{답:} $T^3$, 3.
+\item Quadrotor base pose는 어떤 manifold? \emph{답:} $\SE(3)$, 자유도 6, 표현 차원 7 (quat+pos) 또는 12 (mat+pos).
+\item $S^1$ 위의 두 점 $0.1$과 $6.18$의 거리. \emph{답:} $2\pi-6.08\approx 0.20$.
+\item Planar 2R arm에 $\theta_2\in(\pi/2,\pi)$ obstacle 가정 시 $\C_{\text{free}}$의 모양. \emph{답:} $T^2$에서 한 줄 띠 제거 (토러스의 띠).
+\item unicycle의 instant motion dim vs config dim. \emph{답:} 2 vs 3, 차이 1이 nonholonomy.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 2: smooth manifold의 정식 정의 (chart, atlas), tangent space, smooth map, differential. SO(3)의 tangent space가 \emph{skew-symmetric matrix의 공간}이라는 결론까지.

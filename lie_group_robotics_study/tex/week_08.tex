@@ -1,0 +1,130 @@
+\chapter{Product of Exponentials Formula}
+
+\section*{학습 목표}
+\begin{itemize}
+\item Joint를 screw axis + $\theta$로 표현.
+\item PoE space form / body form.
+\item 단순 manipulator (2R, 3R)에서 손계산.
+\item DH vs PoE 차이 한 문장.
+\item PoE 각 column의 기하적 의미.
+\end{itemize}
+
+\section{Why this matters}
+DH parameter 대신 ``screw axis (6-vector) + 변위 $\theta$''로 각 joint를 표현. 좌표계 자유, Jacobian 자연스러움, 코드 명확.
+
+\section{읽을 범위}
+\textbf{MR Ch.4 전체}. Barfoot 깊게 안 다룸.
+
+\section{핵심 정의}
+
+\begin{definition}[Revolute joint screw]
+axis $\hat\omega\in S^2$, axis 위 점 $q\in\R^3$:
+\[
+S = \begin{bmatrix}\hat\omega\\-\hat\omega\times q\end{bmatrix}\in\R^6.
+\]
+\end{definition}
+
+\begin{definition}[Prismatic joint screw]
+방향 $\hat v$:
+\[
+S=\begin{bmatrix}0\\\hat v\end{bmatrix}.
+\]
+\end{definition}
+
+\begin{definition}[Zero configuration $M$]
+모든 joint 0일 때 end-effector pose. $M=T(0)\in\SE(3)$.
+\end{definition}
+
+\begin{definition}[PoE Space form]
+\[
+T(\theta) = e^{[S_1]\theta_1}e^{[S_2]\theta_2}\cdots e^{[S_n]\theta_n}M.
+\]
+\end{definition}
+
+\begin{definition}[PoE Body form]
+\[
+T(\theta) = Me^{[\B_1]\theta_1}\cdots e^{[\B_n]\theta_n}.
+\]
+\end{definition}
+
+\begin{proposition}[Space $\leftrightarrow$ Body]
+$\B_i = \Ad_{M^{-1}}S_i$.
+\end{proposition}
+
+\section{핵심 공식}
+
+Revolute screw: $S=(\hat\omega, -\hat\omega\times q)=(\hat\omega, q\times\hat\omega)$.
+
+Prismatic: $S=(0,\hat v)$.
+
+Single joint motion: $T_i(\theta_i)=e^{[S_i]\theta_i}$.
+
+PoE space, body 위 정의.
+
+\section{손계산 예제: 2R planar arm}
+
+Link 길이 $L_1, L_2$. Joint 1 (z축, origin), Joint 2 (z축, $(L_1,0,0)$).
+
+\textbf{Screws:}
+\[
+S_1=((0,0,1),0), \quad S_2=((0,0,1),(0,-L_1,0)).
+\]
+
+\textbf{$M$:} $M=\begin{bmatrix}I&(L_1+L_2,0,0)\\0&1\end{bmatrix}$.
+
+\textbf{FK at $\theta_1=\pi/2,\theta_2=0$:} $T=e^{[S_1]\pi/2}M=(R_z(\pi/2),(0,L_1+L_2,0))$.
+
+\textbf{FK at $\theta_1=\pi/2,\theta_2=\pi/2$:} 차례로 계산.
+$e^{[S_2]\pi/2}$의 $G(\pi/2)v$ where $v=(0,-L_1,0)$ $\Rightarrow$ translation $(L_1,-L_1,0)$.
+$e^{[S_1]\pi/2}e^{[S_2]\pi/2}M$의 회전 $R_z(\pi)$, 병진 $(-L_2,L_1,0)$. 일치.
+
+\textbf{Body screws:}
+$\B_1=((0,0,1),(0,L_1+L_2,0))$, $\B_2=((0,0,1),(0,L_2,0))$.
+
+\section{구조적 해석}
+\begin{itemize}
+\item $e^{[S_i]\theta_i}$ = ``한 joint 운동 한 단위''.
+\item Order matters — base side가 가장 바깥.
+\item Body form은 ``순서 반대'', end-effector 쪽이 안.
+\item PoE는 frame 선택 자유 (DH 대비).
+\item Open chain product. Closed chain은 loop constraint 추가.
+\end{itemize}
+
+\section{로보틱스 응용}
+임의의 6/7 DOF arm FK (UR5, Panda, iiwa), mobile manipulator, articulated humanoid, differentiable robot model (PyTorch/JAX), learning-based system identification.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+joint screw $S_i$ & $\se(3)$ 원소 & tangent space 점 \\
+joint motion $e^{[S_i]\theta_i}$ & one-param subgroup & 단일변수 운동 \\
+FK as PoE & product in Lie group & 비가환 누적 \\
+zero config $M$ & base point & reference \\
+space $\leftrightarrow$ body & $\Ad_M$ & Week 7 적용 \\
+joint axis from spec & screw = generator & hardware $\leftrightarrow$ math \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+$e^{[S_i]\theta_i}$ = one-parameter subgroup ($\theta\mapsto\exp([S]\theta)$). PoE = several one-param subgroups의 product. \textbf{FK는 smooth map $T^n\to\SE(3)$.} Differential은 Week 9 Jacobian.
+
+\section{로봇러닝 연구 연결}
+Differentiable FK (autograd), learning manipulator dynamics with fixed PoE, imitation learning $q\to T(q)$, sim-to-real with screw randomization, Bayesian PoE.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item 3R planar arm screws: $S_3=((0,0,1),(0,-L_1-L_2,0))$. $M=(I,(L_1+L_2+L_3,0,0))$.
+\item RR orthogonal: $S_1=((1,0,0),0), S_2=((0,1,0),(-L,0,0))$.
+\item $\B_3$ for 3R planar: $((0,0,1),(0,L_3,0))$ via $\Ad_{M^{-1}}$.
+\item Order matters: 2R arm에서 $e^{[S_1]\pi/2}e^{[S_2]\pi/2}M\ne e^{[S_2]\pi/2}e^{[S_1]\pi/2}M$.
+\item $\partial T/\partial\theta_1=[S_1]T$ for first joint (space). 일반 joint는 conjugation 필요 (Week 9).
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 9: PoE 미분 $\to$ Space/Body Jacobian. column-by-column adjoint conjugation. $J_s=\Ad_TJ_b$.

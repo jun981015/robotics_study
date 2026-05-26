@@ -1,0 +1,124 @@
+\chapter{se(3), Twist, Screw Motion}
+
+\section*{학습 목표}
+\begin{itemize}
+\item $\se(3)$ 정의와 6-vector twist $\V=(\omega,v)$.
+\item Hat/vee for $\se(3)$.
+\item Body / space twist.
+\item Chasles 정리, screw axis, pitch.
+\item SE(3) exp/log closed form.
+\end{itemize}
+
+\section{Why this matters}
+``Pose가 어떻게 움직이는가''의 6-vector 표현. end-effector velocity, IMU integration, IK Jacobian, dynamics, SLAM error 모두 같은 언어로.
+
+\section{읽을 범위}
+MR Ch.3.3.2, 3.3.3. Barfoot $\S$7.1.5, 7.1.6 앞부분.
+
+\section{핵심 정의}
+
+\begin{definition}[Lie algebra $\se(3)$]
+$T_I\SE(3) = \left\{\begin{bmatrix}[\omega]&v\\0&0\end{bmatrix}\right\}\subset\R^{4\times 4}$.
+\end{definition}
+
+\begin{definition}[Twist]
+$\V=\begin{bmatrix}\omega\\v\end{bmatrix}\in\R^6$, $[\V]=\begin{bmatrix}[\omega]&v\\0&0\end{bmatrix}$.
+\end{definition}
+
+\begin{definition}[Body / Space twist]
+Space: $[\V_s]=\dot TT^{-1}$. Body: $[\V_b]=T^{-1}\dot T$.
+\end{definition}
+
+\begin{definition}[Screw axis]
+$\Sscrew=(\hat\omega,v)\in\R^6$, $\hat\omega\in S^2$ or $\hat\omega=0$.
+\end{definition}
+
+\begin{theorem}[Chasles]
+모든 강체 운동은 단일 screw motion으로 표현 가능. $\forall T\in\SE(3),\ \exists\,\Sscrew,\theta: T=\exp([\Sscrew]\theta)$.
+\end{theorem}
+
+\section{핵심 공식}
+
+$\dot T = [\V_s]T = T[\V_b]$.
+
+\textbf{SE(3) exp (Rodrigues 일반화):}
+\begin{itemize}
+\item $\omega=0$: $\exp([\V])=\begin{bmatrix}I&v\\0&1\end{bmatrix}$.
+\item $\omega\ne 0$, $\theta=\|\omega\|, \hat\omega=\omega/\theta$:
+\[
+\exp([\V]) = \begin{bmatrix}\exp([\omega]) & G(\theta)v\\0&1\end{bmatrix},
+\]
+$G(\theta) = I\theta + (1-\cos\theta)[\hat\omega] + (\theta-\sin\theta)[\hat\omega]^2$ (twist가 $\Sscrew\theta$로 parameterize되었을 때).
+\end{itemize}
+
+\textbf{Log:} $R$에서 $\theta,\hat\omega$ 추출 후 $v=G^{-1}(\theta)p$.
+
+\textbf{Body $\leftrightarrow$ Space:} $\V_s=\Ad_T\V_b$, $\Ad_T=\begin{bmatrix}R&0\\[p]R&R\end{bmatrix}$ (Week 7).
+
+\textbf{Pose error:} $\xi=\log(T_1^{-1}T_2)^\vee\in\R^6$.
+
+\section{손계산 예제}
+
+\begin{example}[순수 병진의 twist]
+$T(t)=(I,tv)$, $\V_s=(0,v)$.
+\end{example}
+
+\begin{example}[순수 회전]
+$T(t)=R_z(t)$, $\V_s=(0,0,1,0,0,0)$.
+\end{example}
+
+\begin{example}[Screw motion]
+z축 회전 + z 방향 병진, pitch $h$: $\V_s=(0,0,1,0,0,h)$. Chasles의 직접 예.
+\end{example}
+
+\begin{example}[Pose error as twist]
+$T_1=I, T_2=(R_z(\pi/6),(1,0,0))$. $\xi=(0,0,\pi/6, v_x,v_y,0)$ with $v=G^{-1}(\pi/6)(1,0,0)$. screw motion이 helical이라 $v_x>1, v_y\ne 0$.
+\end{example}
+
+\section{구조적 해석}
+\begin{itemize}
+\item twist의 $v$는 단순 $\dot p$가 아님 ($\dot p = [\omega_s]p+v_s$).
+\item $\se(3)$는 6D vector space, Lie bracket 비자명.
+\item Body/Space는 frame 좌표 선택.
+\item Chasles는 강체 운동의 보편성.
+\item Pure translation = ``infinite pitch screw'' (관습).
+\end{itemize}
+
+\section{로보틱스 응용}
+Manipulator velocity command, joint velocity $\to$ twist (Week 9 Jacobian), IMU+camera VIO, imitation learning chunk $\log(T_t^{-1}T_{t+1})^\vee$, MPC/iLQR on SE(3).
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+twist $\V$ & $\se(3)$ 원소 & velocity는 vector space \\
+body/space twist & left/right trivialization & frame 선택 \\
+screw axis + pitch & one-parameter subgroup & 캐노니컬 표현 \\
+pose error 6-vector & log on SE(3) & manifold error vector화 \\
+velocity integration & flow along left-inv VF & SE(3) 머무름 \\
+FK Jacobian col = screw & tangent map 좌표 & Week 9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+$\se(3)$는 6D Lie algebra, Lie bracket $[\V_1,\V_2]=\ad_{\V_1}\V_2$ (Week 7). exp $\se(3)\to\SE(3)$ surjective (Chasles의 수학 해석). \textbf{Bi-invariant Riemannian metric 없음}.
+
+\section{로봇러닝 연구 연결}
+VLA action head: 6D twist + exp. Diffusion policy on SE(3): $\se(3)$ noise. DMP on SE(3). Equivariant policy ($\Ad$ 변환). RL exploration noise를 $\R^6$ twist에.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item $\dot TT^{-1}$의 마지막 행 = 0.
+\item $\dot T = T[\V_b]$에서 $[\V_b]\in\se(3)$ 확인.
+\item Pure rotation twist exp = 회전만 (translation 0).
+\item Pure translation의 screw axis (잘 정의 안 됨, ``infinite pitch'').
+\item $\exp(\V_1)\exp(\V_2)\ne\exp(\V_1+\V_2)$ 일반: z회전 + x병진 합성에서 SE(3) exp 결과와 곱 결과 비교.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 7: Adjoint $\Ad_T$, BCH, left/right perturbation. SE(3) frame 변환을 본격적으로.

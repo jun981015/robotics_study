@@ -1,0 +1,125 @@
+\chapter{Inverse Kinematics와 Optimization on SE(3)}
+
+\section*{학습 목표}
+\begin{itemize}
+\item IK = SE(3) 위 manifold optimization.
+\item Newton/Gauss-Newton manifold version: linearize $\to$ step $\to$ retract.
+\item Damped least-squares (DLS) motivation.
+\item 단순 manipulator IK 한 step 손계산.
+\item Multi-objective IK 일반 형식.
+\end{itemize}
+
+\section{Why this matters}
+IK iteration의 본질은 SE(3) 위 Newton's method. 같은 패턴이 SLAM, MPC, calibration에 그대로.
+
+\section{읽을 범위}
+\textbf{MR Ch.6 전체}. Barfoot $\S$8.1 참고.
+
+\section{핵심 정의}
+
+\begin{definition}[IK problem]
+$\theta^* = \arg\min_\theta\tfrac12\|\log(T(\theta)^{-1}T_d)^\vee\|^2$.
+\end{definition}
+
+\begin{definition}[Manifold step]
+\begin{enumerate}
+\item Linearize residual at $\theta_k$.
+\item Step $\Delta\theta = J^{-1}r$ (or pseudoinv/DLS).
+\item Retract: $\theta_{k+1}=\theta_k+\Delta\theta$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Damped Least-Squares]
+\[
+\Delta\theta = J^T(JJ^T+\lambda^2I)^{-1}\xi.
+\]
+\end{definition}
+
+\begin{definition}[Retraction on SE(3)]
+$R_T(\xi) = T\exp(\xi^\wedge)$ (right). exp이 자연스러움.
+\end{definition}
+
+\section{핵심 공식}
+
+\textbf{Newton-Raphson IK (Body form):}
+\[
+\theta_{k+1} = \theta_k + J_b(\theta_k)^{-1}\xi_b(\theta_k), \quad \xi_b=\log(T(\theta_k)^{-1}T_d)^\vee.
+\]
+
+\textbf{Pseudo-inverse:} $\Delta\theta=J_b^\dagger\xi_b$, $J_b^\dagger=J_b^T(J_bJ_b^T)^{-1}$ for $n\ge 6$.
+
+\textbf{Damped:} $\Delta\theta=J_b^T(J_bJ_b^T+\lambda^2I)^{-1}\xi_b$.
+
+\textbf{Step size:} $\theta_{k+1}=\theta_k+\alpha\Delta\theta$, $\alpha=1$ 기본.
+
+\textbf{Convergence:} $\|\xi_b\|<\epsilon$ 또는 $\|\Delta\theta\|<\epsilon_\theta$.
+
+\textbf{Multi-objective:}
+\[
+\min_\theta \tfrac12\|\xi_b\|^2 + \lambda_1\mathrm{Cost}_{\text{joint limit}} + \lambda_2\mathrm{Cost}_{\text{manip}}.
+\]
+
+\section{손계산 예제: 2R IK 한 step}
+
+$L_1=L_2=1$. $T_d=(R_z(\pi/2),(1,1,0))$. $\theta_0=(0,0)$, $T(0)=(I,(2,0,0))$.
+
+$T(\theta_0)^{-1}T_d = (R_z(\pi/2),(-1,1,0))$. log $\omega=(0,0,\pi/2)$. $v=G(\pi/2)^{-1}(-1,1,0)=(0,1,0)$. $\xi_b=(0,0,\pi/2,0,1,0)$.
+
+$J_b(0,0)$의 nonzero rows: $\omega_z$: $(1,1)$, $v_y$: $(2,1)$.
+\[
+\omega_z = \dot\theta_1+\dot\theta_2 = \pi/2, \quad v_y = 2\dot\theta_1+\dot\theta_2 = 1.
+\]
+$\dot\theta_1\approx-0.571, \dot\theta_2\approx 2.142$.
+
+한 step에 정확히 도달하지 않음 — manifold 곡률 + Jacobian linearization 한계. 2-3번 더 반복하면 수렴.
+
+\subsection*{DLS 적용}
+$\lambda^2=0.1$, $(J_b^TJ_b+0.1I)^{-1}J_b^T\xi_b\approx(-0.12,1.40)$. Step 작아짐 — singularity 근처 안전성 trade-off.
+
+\section{구조적 해석}
+\begin{itemize}
+\item IK = local linear approx + retraction. Manifold 위 Newton의 일반 패턴.
+\item Jacobian이 두 곳에 등장: FK의 $J_b$, log의 미분 (small $\xi$에서 $\approx I$).
+\item Pseudoinv는 정확, DLS는 안정.
+\item Retraction 선택: joint space는 단순 더하기, pose space는 exp.
+\item Local quadratic convergence — global은 별도 보강 (multi-start 등).
+\end{itemize}
+
+\section{로보틱스 응용}
+Real-time manipulator IK (1 ms cycle), hand-eye calibration, visual servoing, trajectory optimization, bundle adjustment (Week 12), differentiable rendering pose estimation.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+IK iteration & Newton's method on manifold & linearize/step/retract \\
+pseudo-inverse & Moore-Penrose generalized inv & 선형대수 도구 \\
+DLS & Tikhonov regularization & ill-conditioned 표준 \\
+pose error $\xi$ & log = local chart at $T_d$ & error vector화 \\
+update via exp & retraction on Lie group & manifold 머무름 \\
+convergence & quadratic of Newton & smooth function 표준 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+Riemannian quasi-Newton (Absil-Mahony-Sepulchre). Retraction = exp on Lie group (정확). Gauss-Newton = Hessian을 $J^TJ$로 근사. Levenberg-Marquardt = trust region. Manifold 곡률이 step size에 영향.
+
+\section{로봇러닝 연구 연결}
+Differentiable IK (theseus, cvxpylayers), learning IK initialization, end-to-end manipulation with IK layer, learning to optimize, pose refinement (CosyPose, FoundationPose), diffusion + IK projection.
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item 6-DOF arm 정사각 $J$: $\Delta\theta=J_b^{-1}\xi_b$.
+\item Redundant arm (n=7) null-space projection: $\Delta\theta=J^\dagger\xi_b+(I-J^\dagger J)\Delta\theta_{\text{aux}}$.
+\item Adaptive damping $\lambda=\lambda_0(1-m/m_{\max})$: manipulability에 반응.
+\item Quadratic convergence: Taylor of $F$ + Lie group exp의 정확성.
+\item Multi-objective augmented residual + Jacobian.
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 11: Wrench, dynamics, mass matrix. $\tau=J^T\F$, $M\ddot\theta+C\dot\theta+g=\tau$. Mass matrix as Riemannian metric.

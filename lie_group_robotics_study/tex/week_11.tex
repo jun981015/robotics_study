@@ -1,0 +1,132 @@
+\chapter{Wrench, Dynamics, Task-Space Control}
+
+\section*{학습 목표}
+\begin{itemize}
+\item Wrench $\F=(m,f)\in\R^6$와 body/space wrench.
+\item Virtual work로 $\tau=J^T\F$ 유도.
+\item Manipulator equation $M(\theta)\ddot\theta+C\dot\theta+g=\tau$의 각 항.
+\item Mass matrix as Riemannian metric (sidebar).
+\item 단순 task-space control (impedance, operational space).
+\end{itemize}
+
+\section{Why this matters}
+지금까지 kinematics만. Force/dynamics가 들어오면 $\tau=J^T\F$ (transpose는 virtual work), $M(\theta)$는 configuration 의존 metric. Coriolis는 Christoffel — geometric mechanics의 입구.
+
+\section{읽을 범위}
+MR Ch.3.4, 5.2, \textbf{Ch.8 (Dynamics)}, Ch.11 일부. Lee Ch.13 Riemannian metric (sidebar).
+
+\section{핵심 정의}
+
+\begin{definition}[Wrench]
+$\F=\begin{bmatrix}m\\f\end{bmatrix}\in\R^6$. $m$ moment (Nm), $f$ force (N).
+\end{definition}
+
+\begin{definition}[Body / Space wrench]
+$\F_s=(\Ad_{T^{-1}})^T\F_b$, $\F_b=(\Ad_T)^T\F_s$. \textbf{Twist는 $\Ad$, wrench는 transpose.}
+\end{definition}
+
+\begin{definition}[Virtual work]
+$\delta W=\tau^T\delta\theta=\F^T\V\delta t$.
+\end{definition}
+
+\begin{definition}[Manipulator equation]
+\[
+M(\theta)\ddot\theta + C(\theta,\dot\theta)\dot\theta + g(\theta) = \tau.
+\]
+\begin{itemize}
+\item $M$: mass matrix, sym positive definite.
+\item $C\dot\theta$: Coriolis + centrifugal.
+\item $g$: gravity.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Operational-space dynamics]
+$\Lambda(x)\ddot x+\mu+p=\F$, $\Lambda=(JM^{-1}J^T)^{-1}$.
+\end{definition}
+
+\begin{definition}[Mass matrix as metric (sidebar)]
+$K=\tfrac12\dot\theta^TM(\theta)\dot\theta$ = Riemannian norm-squared. $g_\theta(\dot\theta,\dot\theta) = \dot\theta^TM(\theta)\dot\theta$.
+\end{definition}
+
+\section{핵심 공식}
+
+\textbf{Statics:} $\tau=J^T\F$.
+
+Virtual work 유도: $\delta W=\tau^T\delta\theta=\F^TJ\delta\theta$ for all $\delta\theta$ $\Rightarrow$ $\tau=J^T\F$.
+
+\textbf{Lagrangian:} $L=K-U$, $\frac{d}{dt}\frac{\partial L}{\partial\dot\theta}-\frac{\partial L}{\partial\theta}=\tau$.
+
+\textbf{Christoffel:}
+\[
+C_{ij}(\theta,\dot\theta)=\sum_k\Gamma_{ijk}\dot\theta_k, \quad \Gamma_{ijk}=\tfrac12\left(\frac{\partial M_{ij}}{\partial\theta_k}+\frac{\partial M_{ik}}{\partial\theta_j}-\frac{\partial M_{jk}}{\partial\theta_i}\right).
+\]
+정확히 Riemannian geometry의 Christoffel symbol.
+
+\textbf{Impedance:} $\Lambda_d\ddot e+K_d\dot e+K_pe=\F_{\text{ext}}$.
+
+\textbf{Operational-space mass:} $\Lambda=(JM^{-1}J^T)^{-1}$.
+
+\section{손계산 예제}
+
+\begin{example}[2R arm statics]
+$\F_b=(0,0,0,F,0,0)$ at $\theta=(\pi/4,\pi/4)$. $\tau_1=L_1F/\sqrt 2$, $\tau_2=0$.
+\end{example}
+
+\begin{example}[1-link arm mass matrix]
+Point mass $m$, length $L$. $K=\tfrac12mL^2\dot\theta^2$, $M=mL^2$ (상수).
+\end{example}
+
+\begin{example}[2R arm mass matrix]
+\[
+M(\theta) = \begin{bmatrix}m_1L_1^2+m_2(L_1^2+L_2^2+2L_1L_2\cos\theta_2) & m_2(L_2^2+L_1L_2\cos\theta_2)\\m_2(L_2^2+L_1L_2\cos\theta_2) & m_2L_2^2\end{bmatrix}.
+\]
+$\theta_2$에 의존 — configuration space 위의 metric.
+\end{example}
+
+\section{구조적 해석}
+\begin{itemize}
+\item Wrench는 twist의 dual ($\F^T\V$ frame independent).
+\item $\tau=J^T\F$의 transpose는 virtual work의 표현.
+\item Mass matrix = Riemannian metric (varying, sym pos def).
+\item Coriolis = Christoffel symbol. Free motion = geodesic.
+\item Operational-space mass = metric pullback by $J$.
+\end{itemize}
+
+\section{로보틱스 응용}
+F/T sensing, impedance/compliance control, operational space control, gravity compensation, inverse dynamics control, imitation under contact.
+
+\section{수학적 위치}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+로봇 개념 & 수학 이름 & 왜 중요 \\
+\midrule
+wrench $\F$ & $\se(3)^*$ (dual) & twist의 dual \\
+$\tau=J^T\F$ & dual Jacobian & virtual work pairing \\
+mass matrix $M$ & Riemannian metric on $\C$ & 자연스러운 inner product \\
+Coriolis $C$ & Christoffel symbols & metric으로 결정 \\
+free motion & geodesic & metric의 ``직선'' \\
+operational mass $\Lambda$ & metric pullback by $J$ & task-space effective \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{미분기하 / 리만기하 연결}
+Riemannian metric (Lee Ch.13). Geodesic equation $\ddot\theta^i+\Gamma^i_{jk}\dot\theta^j\dot\theta^k=0$. Force = covector. Lie group의 left-invariant metric for single rigid body, manipulator는 일반 (config-dependent).
+
+\section{로봇러닝 연구 연결}
+Compliance/variable impedance learning, DMP with metric, learning inverse dynamics, contact-rich imitation, differentiable simulation, Lagrangian/Hamiltonian NN (Greydanus 2019), Riemannian motion policies (Ratliff).
+
+\section{연습문제와 풀이}
+
+\begin{enumerate}
+\item Virtual work로 $\tau=J^T\F$ 유도.
+\item $M(\theta)$ positive definite from $K>0$.
+\item Cholesky $M=LL^T$의 ``locally Euclidean coord'' 해석.
+\item $\Lambda=(JM^{-1}J^T)^{-1}$의 크기 = $6\times 6$.
+\item Wrench work invariance: $\F_s^T\V_s=\F_b^T\V_b$ (frame-independent power).
+\end{enumerate}
+
+\section{다음 주와의 연결}
+Week 12: State estimation, pose graph optimization. residual $\log(Z_{ij}^{-1}T_i^{-1}T_j)^\vee$의 Jacobian이 adjoint로. 12주 동안 쌓은 모든 것의 수렴점.

@@ -1,0 +1,96 @@
+% Lie Groups for Robotics: 12-week study notes
+% Compile with xelatex (for Korean font support).
+% Requires kotex / xeCJK and amsmath, amssymb, etc.
+
+\documentclass[11pt,a4paper]{report}
+
+% --- Korean & font ---
+\usepackage{kotex}        % or use xeCJK if kotex unavailable
+\usepackage{fontspec}
+
+% --- Math ---
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% --- Layout ---
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+% --- Theorem environments ---
+\newtheorem{definition}{정의}[chapter]
+\newtheorem{proposition}[definition]{명제}
+\newtheorem{theorem}[definition]{정리}
+\newtheorem{lemma}[definition]{보조정리}
+\newtheorem*{example}{예제}
+\newtheorem*{remark}{Remark}
+
+% --- Math macros ---
+\newcommand{\so}{\mathfrak{so}}
+\newcommand{\se}{\mathfrak{se}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\Ad}{\mathrm{Ad}}
+\newcommand{\ad}{\mathrm{ad}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\Sscrew}{\mathcal{S}}
+\newcommand{\hatto}{\wedge}
+\newcommand{\veeto}{\vee}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\arg}{arg}
+
+\title{Lie Groups for Robotics: \\
+       From Rigid-Body Motion to Estimation and Control \\
+       \large 로보틱스를 위한 Lie Group:\\ 강체 운동, 기구학, 제어, 상태추정까지}
+\author{대학원 로봇러닝 스터디}
+\date{12주 방학 스터디 노트}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+
+\chapter*{서문}
+
+이 노트는 대학원 로봇러닝 / 강화학습 연구실의 방학 스터디 자료다.
+12주 동안 Lie group이 로보틱스에서 어떻게 쓰이는지 깊게 본다.
+
+핵심 철학: \textbf{로봇에서 자연스럽게 나오는 계산 문제를 따라가다 보면 그것이 Lie group / smooth manifold / Riemannian geometry라는 수학 언어로 깨끗하게 정리됨을 체득한다.}
+
+따라서 설명 순서는 항상:
+
+\begin{enumerate}
+  \item 로봇에서 이런 계산을 해야 한다.
+  \item 그런데 단순히 빼거나 더하면 이상해진다.
+  \item 수학에서는 이걸 이렇게 부른다.
+  \item 이 수학 언어를 쓰면 로봇 계산이 어떻게 깨끗해지는가.
+\end{enumerate}
+
+수학 → 로봇이 아니라 \textbf{로봇 → 수학}이다.
+
+자세한 운영, 참고 자료, 보완 사항은 동일 디렉토리의
+\texttt{README.md}, \texttt{syllabus\_12week.md}, \texttt{references.md},
+\texttt{TODO.md} 참고.
+
+\include{week_01}
+\include{week_02}
+\include{week_03}
+\include{week_04}
+\include{week_05}
+\include{week_06}
+\include{week_07}
+\include{week_08}
+\include{week_09}
+\include{week_10}
+\include{week_11}
+\include{week_12}
+
+\end{document}
